@@ -1,0 +1,1932 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="only light" />
+  <title>Cortex Presidium — Organisation Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ========================================================================
+       1. DESIGN SYSTEM TOKENS & EDITORIAL SURFACES
+       ======================================================================== */
+    :root {
+      --bg-canvas: #f5f5f7;
+      --bg-elevated: #ffffff;
+      --bg-tinted: #fbfbfd;
+      --bg-dark: #161617;
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --text-tertiary: #424245;
+      --accent-blue: #0071e3;
+      --accent-blue-hover: #0077ed;
+      --link-blue: #0066cc;
+      --badge-orange-text: #b64400;
+      --badge-orange-bg: rgba(245, 99, 0, 0.1);
+      --card-radius: 28px;
+      --card-shadow: 2px 4px 12px rgba(0, 0, 0, 0.08);
+      --card-shadow-hover: 4px 14px 28px rgba(0, 0, 0, 0.12);
+      --gutter: max(22px, calc((100vw - 1180px) / 2));
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: #040711; /* starfield fallback */
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Helvetica Neue", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background-color: transparent; /* canvas shows through */
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    /* Starfield canvas — fixed full-viewport behind everything */
+    #starSkyCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      pointer-events: none;
+      display: block;
+    }
+
+    .sf-display {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+      letter-spacing: -0.028em;
+    }
+
+    .sf-text {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
+      letter-spacing: -0.012em;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Translucent Global Store Bar */
+    .store-topbar {
+      height: 72px;
+      background: rgba(4, 7, 17, 0.72);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    /* Elevated Editorial Merchandising Card */
+    .ed-card {
+      background: var(--bg-elevated);
+      border-radius: var(--card-radius);
+      box-shadow: var(--card-shadow);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      transition: transform 0.36s cubic-bezier(0.25, 0.1, 0.25, 1),
+                  box-shadow 0.36s cubic-bezier(0.25, 0.1, 0.25, 1);
+    }
+
+    .ed-card-hover:hover {
+      transform: scale3d(1.01, 1.01, 1.01);
+      box-shadow: var(--card-shadow-hover);
+    }
+
+    .ed-card:focus-visible,
+    button:focus-visible,
+    select:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+
+    /* Status & Eyebrow Badges */
+    .pill-orange {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--badge-orange-text);
+      background-color: var(--badge-orange-bg);
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .pill-neutral {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.2;
+      color: var(--text-secondary);
+      background-color: #f5f5f7;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .eyebrow-tag {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    /* Horizontal Scroll Shelf with Paddles */
+    .shelf-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    .shelf-track {
+      display: flex;
+      gap: 20px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline-start: var(--gutter);
+      padding-inline: var(--gutter);
+      padding-block: 10px 24px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .shelf-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .shelf-snap-item {
+      scroll-snap-align: start;
+      flex-shrink: 0;
+    }
+
+    .paddlenav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(210, 210, 215, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: rgba(29, 29, 31, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.2s ease, background-color 0.2s ease;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    }
+
+    .shelf-wrapper:hover .paddlenav-btn.is-visible,
+    .paddlenav-btn:focus-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .paddlenav-btn:hover {
+      background: rgba(255, 255, 255, 0.92);
+      transform: translateY(-50%) scale(1.05);
+    }
+
+    .paddlenav-prev { left: 16px; }
+    .paddlenav-next { right: 16px; }
+
+    @media (max-width: 767px) {
+      .paddlenav-btn { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .ed-card-hover:hover { transform: none; }
+    }
+
+    /* ========================================================================
+       FLOATING ICON-RAIL SIDEBAR
+       ======================================================================== */
+
+    /* --- Token overrides for the rail --- */
+    :root {
+      --rail-bg-from:   #060d1c;
+      --rail-bg-to:     #091526;
+      --rail-border:    rgba(125, 211, 252, 0.18);
+      --rail-gold-from: #38bdf8;
+      --rail-gold-to:   #0ea5e9;
+      --rail-w:         68px;        /* NAV RAIL WIDTH: adjust this value */
+      --rail-shift:     80px;        /* how far content shifts when rail opens */
+    }
+
+    /* Toggle button — fixed top-left corner */
+    #rail-toggle {
+      position: fixed;
+      top: 14px;        /* TOGGLE TOP offset: adjust distance from top */
+      left: 14px;       /* TOGGLE LEFT offset: adjust distance from left */
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: none;
+      background: rgba(6, 13, 28, 0.80);
+      color: #7dd3fc;
+      font-size: 20px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.10);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    #rail-toggle:hover { background: rgba(14, 165, 233, 0.15); transform: scale(1.06); }
+
+    /* The pill rail itself */
+    #icon-rail {
+      position: fixed;
+      left: 14px;             /* NAV RAIL LEFT OFFSET: distance from viewport left edge */
+      top: 50%;
+      transform: translateY(-50%) translateX(calc(-1 * var(--rail-w) - 20px));
+      z-index: 50;
+      width: var(--rail-w);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 14px 10px;
+      background: linear-gradient(180deg, var(--rail-bg-from), var(--rail-bg-to));
+      border: 1px solid var(--rail-border);
+      border-radius: 999px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.45), 0 0 0 1px rgba(125,211,252,0.08), inset 0 1px 0 rgba(255,255,255,0.05);
+      transition: transform 0.38s cubic-bezier(0.34, 1.26, 0.64, 1);
+    }
+    #icon-rail.rail-open {
+      transform: translateY(-50%) translateX(0);
+    }
+
+    /* Close × button at top of rail */
+    #rail-close {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.08);
+      color: rgba(255,255,255,0.55);
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+      transition: background 0.2s, color 0.2s;
+    }
+    #rail-close:hover { background: rgba(255,255,255,0.16); color: #fff; }
+
+    /* Divider inside rail */
+    .rail-divider {
+      width: 32px;
+      height: 1px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 1px;
+      margin: 2px 0;
+      flex-shrink: 0;
+    }
+
+    /* Each nav item wrapper */
+    .rail-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      /* stagger animation base */
+      opacity: 0;
+      transform: translateX(-12px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    #icon-rail.rail-open .rail-item {
+      opacity: 1;
+      transform: translateX(0);
+    }
+    /* stagger delays — NAV ITEM STAGGER: adjust 0.025s step */
+    #icon-rail.rail-open .rail-item:nth-child(1) { transition-delay: 0.04s; }
+    #icon-rail.rail-open .rail-item:nth-child(2) { transition-delay: 0.065s; }
+    #icon-rail.rail-open .rail-item:nth-child(3) { transition-delay: 0.09s; }
+    #icon-rail.rail-open .rail-item:nth-child(4) { transition-delay: 0.115s; }
+    #icon-rail.rail-open .rail-item:nth-child(5) { transition-delay: 0.14s; }
+    #icon-rail.rail-open .rail-item:nth-child(6) { transition-delay: 0.165s; }
+    #icon-rail.rail-open .rail-item:nth-child(7) { transition-delay: 0.19s; }
+
+    /* The circular button */
+    .rail-btn {
+      width: 46px;    /* NAV BUTTON SIZE desktop: adjust this */
+      height: 46px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.07);
+      color: rgba(255,255,255,0.72);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      transition: background 0.2s, color 0.2s, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+      overflow: visible;
+      position: relative;
+    }
+    .rail-btn:hover {
+      background: rgba(255,255,255,0.13);
+      color: #fff;
+      transform: scale(1.12) rotate(-4deg);
+    }
+    .rail-btn:focus-visible { outline: 2px solid var(--rail-gold-from); outline-offset: 3px; }
+
+    /* Active / selected state — sky-blue gradient */
+    .rail-btn.rail-active {
+      background: linear-gradient(145deg, var(--rail-gold-from), var(--rail-gold-to));
+      color: #fff;
+      box-shadow: 0 0 0 0 rgba(56,189,248,0.55);
+      animation: rail-glow 0.55s ease-out forwards;
+    }
+    @keyframes rail-glow {
+      0%   { box-shadow: 0 0 0 0   rgba(56,189,248,0.65); }
+      60%  { box-shadow: 0 0 0 12px rgba(56,189,248,0.0); }
+      100% { box-shadow: 0 0 0 0   rgba(56,189,248,0.0); }
+    }
+
+    /* Hover tooltip label pill */
+    .nav-label {
+      position: absolute;
+      left: calc(100% + 14px);
+      top: 50%;
+      transform: translateY(-50%) scale(0.88);
+      white-space: nowrap;
+      background: #0a1628;
+      color: #bae6fd;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(125,211,252,0.25);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease, transform 0.18s cubic-bezier(0.34, 1.26, 0.64, 1);
+      z-index: 60;
+    }
+    /* pointer arrow */
+    .nav-label::before {
+      content: "";
+      position: absolute;
+      right: 100%;
+      top: 50%;
+      transform: translateY(-50%);
+      border: 5px solid transparent;
+      border-right-color: rgba(125,211,252,0.3);
+    }
+    .rail-btn:hover .nav-label,
+    .rail-btn:focus-visible .nav-label {
+      opacity: 1;
+      transform: translateY(-50%) scale(1);
+    }
+
+    /* Content shift when rail is open */
+    body.rail-open-body #app-root,
+    body.rail-open-body footer {
+      margin-left: var(--rail-shift);
+      transition: margin-left 0.38s cubic-bezier(0.34, 1.26, 0.64, 1);
+    }
+    body:not(.rail-open-body) #app-root,
+    body:not(.rail-open-body) footer {
+      margin-left: 0;
+      transition: margin-left 0.3s ease;
+    }
+
+    @media (max-width: 767px) {
+      .rail-btn { width: 44px; height: 44px; font-size: 17px; } /* NAV BUTTON SIZE mobile */
+      :root { --rail-shift: 72px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #icon-rail, .rail-btn, .nav-label, .rail-item,
+      body.rail-open-body #app-root, body.rail-open-body footer {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#0071e3] selection:text-white rail-open-body">
+
+  <canvas id="starSkyCanvas" aria-hidden="true"></canvas>
+
+  <!-- ========================================================================
+       GLOBAL TRANSLUCENT NAVIGATION BAR (44PX)
+       ======================================================================== -->
+  <header class="store-topbar sticky top-0 z-40 w-full">
+    <div class="mx-auto flex h-[72px] max-w-[1180px] items-center justify-between px-5 text-[14px] text-white/90">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="topbar-home-btn" type="button" class="flex items-center gap-2 font-semibold text-[#1d1d1f] transition-opacity hover:opacity-70 shrink-0">
+          <!-- HEADER SIZE: change text-[26px] below to adjust the logo/header font size -->
+          <span class="flex items-baseline gap-2">
+            <span class="text-[26px] font-bold tracking-tight text-white">Cortex Presidium</span>
+            <!-- TAGLINE SIZE: change text-[11px] below to adjust tagline size -->
+            <span class="text-[11px] font-medium tracking-widest text-white/45 uppercase">Aion School Network</span>
+          </span>
+        </button>
+      </div>
+
+      <nav aria-label="Section anchors" class="hidden md:flex items-center gap-6 text-white/60">
+        <a href="#kpi-shelf" class="hover:text-white transition-colors">Overview</a>
+        <a href="#analytics-grid" class="hover:text-white transition-colors">Distribution</a>
+        <a href="#fees-section" class="hover:text-white transition-colors">Fees</a>
+        <a href="#attendance-section" class="hover:text-white transition-colors">Attendance</a>
+        <a href="#schools-shelf" class="hover:text-white transition-colors">Schools</a>
+      </nav>
+    </div>
+  </header>
+
+
+  <!-- ========================================================================
+       FLOATING ICON-RAIL SIDEBAR
+       NAV ITEMS: edit the data-section, icon (emoji/SVG), and label text below
+       ======================================================================== -->
+  <nav id="icon-rail" class="rail-open" role="navigation" aria-label="Section navigation">
+
+    <!-- NAV ITEM: Overview -->
+    <div class="rail-item">
+      <button class="rail-btn rail-active" data-section="kpi-shelf" aria-label="Overview">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span class="nav-label">Overview</span>
+      </button>
+    </div>
+
+    <div class="rail-divider"></div>
+
+    <!-- NAV ITEM: Distribution -->
+    <div class="rail-item">
+      <button class="rail-btn" data-section="analytics-grid" aria-label="Distribution">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span class="nav-label">Distribution</span>
+      </button>
+    </div>
+
+    <!-- NAV ITEM: Fees -->
+    <div class="rail-item">
+      <button class="rail-btn" data-section="fees-section" aria-label="Fees">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v2m0 8v2m-3-7h6m-6 3h6"/></svg>
+        <span class="nav-label">Fees</span>
+      </button>
+    </div>
+
+    <!-- NAV ITEM: Attendance -->
+    <div class="rail-item">
+      <button class="rail-btn" data-section="attendance-section" aria-label="Attendance">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>
+        <span class="nav-label">Attendance</span>
+      </button>
+    </div>
+
+    <!-- NAV ITEM: Schools -->
+    <div class="rail-item">
+      <button class="rail-btn" data-section="schools-shelf" aria-label="Schools">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span class="nav-label">Schools</span>
+      </button>
+    </div>
+
+  </nav>
+
+  <!-- ========================================================================
+       MAIN EDITORIAL VIEWPORT
+       ======================================================================== -->
+  <main id="app-root" class="pt-10 pb-20 md:pt-14 md:pb-28"></main>
+
+  <!-- ========================================================================
+       EDITORIAL FOOTER
+       ======================================================================== -->
+  <footer style="padding-inline: var(--gutter);" class="pb-14 text-[12px] leading-relaxed text-[#6e6e73]">
+    <div class="border-t border-[#d2d2d7] pt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <p>Organisation Dashboard &amp; School Hierarchy Preview · Amounts shown in INR (₹) for interactive editorial inspection.</p>
+      <p class="text-[#424245] tabular-nums">AY 2026–27 · Light Merchandising System</p>
+    </div>
+  </footer>
+
+  <script>
+    /* ========================================================================
+       RICH SAMPLE ORGANISATION & SCHOOL DATA
+       ======================================================================== */
+    const SCHOOLS_DATA = [
+      {
+        id: "kochi-senior",
+        name: "Presidium Senior Secondary, Kochi",
+        code: "PRS-KCH-01",
+        region: "Kerala · Marine Drive",
+        address: "Marine Drive, Ernakulam, Kochi 682031",
+        principal: "Dr. Meera Krishnan",
+        board: "CBSE",
+        status: "active",
+        students_count: 1420,
+        teachers_count: 86,
+        staff_count: 34,
+        classes_count: 12,
+        sections_count: 36,
+        active_users: 1540,
+        fees: { collected: 14850000, pending: 2950000, overdue: 820000 },
+        attendance: {
+          today: { studentPct: 95.4, staffPct: 98.8 },
+          week:  { studentPct: 94.1, staffPct: 98.8 },
+          month: { studentPct: 93.6, staffPct: 98.8 }
+        },
+        classes: [
+          {
+            id: "kch-12",
+            name: "Grade XII",
+            grade_level: "12",
+            board_display_name: "CBSE Senior Wing",
+            academic_year: "2026–27",
+            student_count: 184,
+            capacity: 200,
+            sections: [
+              { id: "kch-12a", name: "Section A · PCM / CS", room: "Tower B · 301", capacity: 48, status: "active" },
+              { id: "kch-12b", name: "Section B · PCB / Biotech", room: "Tower B · 302", capacity: 48, status: "active" },
+              { id: "kch-12c", name: "Section C · Commerce & FinTech", room: "Tower B · 303", capacity: 46, status: "active" },
+              { id: "kch-12d", name: "Section D · Humanities & Economics", room: "Tower B · 304", capacity: 42, status: "active" }
+            ]
+          },
+          {
+            id: "kch-10",
+            name: "Grade X",
+            grade_level: "10",
+            board_display_name: "CBSE Secondary",
+            academic_year: "2026–27",
+            student_count: 240,
+            capacity: 250,
+            sections: [
+              { id: "kch-10a", name: "Section A", room: "Tower A · 201", capacity: 50, status: "active" },
+              { id: "kch-10b", name: "Section B", room: "Tower A · 202", capacity: 50, status: "active" },
+              { id: "kch-10c", name: "Section C", room: "Tower A · 203", capacity: 50, status: "active" },
+              { id: "kch-10d", name: "Section D", room: "Tower A · 204", capacity: 45, status: "active" },
+              { id: "kch-10e", name: "Section E", room: "Tower A · 205", capacity: 45, status: "active" }
+            ]
+          },
+          {
+            id: "kch-8",
+            name: "Grade VIII",
+            grade_level: "8",
+            board_display_name: "CBSE Middle",
+            academic_year: "2026–27",
+            student_count: 210,
+            capacity: 220,
+            sections: [
+              { id: "kch-8a", name: "Section A", room: "Tower A · 101", capacity: 42, status: "active" },
+              { id: "kch-8b", name: "Section B", room: "Tower A · 102", capacity: 42, status: "active" },
+              { id: "kch-8c", name: "Section C", room: "Tower A · 103", capacity: 42, status: "active" }
+            ]
+          }
+        ],
+        teachers: [
+          { id: "kt1", preferred_name: "Anand Kumar", employee_id: "KCH-104", qualification: "M.Sc., B.Ed.", specialization: "Physics & Photonics", experience_years: 11, email: "anand.k@presidium.edu", status: "active" },
+          { id: "kt2", preferred_name: "Divya Nair", employee_id: "KCH-118", qualification: "M.A., M.Phil.", specialization: "English & Rhetoric", experience_years: 8, email: "divya.n@presidium.edu", status: "active" },
+          { id: "kt3", preferred_name: "Raghavendra Pai", employee_id: "KCH-129", qualification: "M.Com., MBA", specialization: "Accountancy & Taxation", experience_years: 14, email: "raghav.p@presidium.edu", status: "active" }
+        ]
+      },
+      {
+        id: "tvm-academy",
+        name: "Presidium Global Academy, Trivandrum",
+        code: "PRS-TVM-02",
+        region: "Kerala · Technopark Corridor",
+        address: "Technopark Phase III Rd, Thiruvananthapuram 695581",
+        principal: "Mr. Arvind Menon",
+        board: "ICSE / ISC",
+        status: "active",
+        students_count: 1180,
+        teachers_count: 72,
+        staff_count: 28,
+        classes_count: 12,
+        sections_count: 30,
+        active_users: 1280,
+        fees: { collected: 11900000, pending: 2450000, overdue: 640000 },
+        attendance: {
+          today: { studentPct: 93.8, staffPct: 97.2 },
+          week:  { studentPct: 92.5, staffPct: 97.2 },
+          month: { studentPct: 91.9, staffPct: 97.2 }
+        },
+        classes: [
+          {
+            id: "tvm-12",
+            name: "Grade XII",
+            grade_level: "12",
+            board_display_name: "ISC Senior",
+            academic_year: "2026–27",
+            student_count: 152,
+            capacity: 160,
+            sections: [
+              { id: "tvm-12a", name: "Section A · Sciences & Computing", room: "North Wing · 401", capacity: 40, status: "active" },
+              { id: "tvm-12b", name: "Section B · Commerce & Economics", room: "North Wing · 402", capacity: 40, status: "active" }
+            ]
+          },
+          {
+            id: "tvm-9",
+            name: "Grade IX",
+            grade_level: "9",
+            board_display_name: "ICSE Foundation",
+            academic_year: "2026–27",
+            student_count: 196,
+            capacity: 200,
+            sections: [
+              { id: "tvm-9a", name: "Section A", room: "North Wing · 201", capacity: 49, status: "active" },
+              { id: "tvm-9b", name: "Section B", room: "North Wing · 202", capacity: 49, status: "active" },
+              { id: "tvm-9c", name: "Section C", room: "North Wing · 203", capacity: 49, status: "active" }
+            ]
+          }
+        ],
+        teachers: [
+          { id: "tt1", preferred_name: "Sneha Pillai", employee_id: "TVM-205", qualification: "M.Sc. Mathematics", specialization: "Calculus & Statistics", experience_years: 9, email: "sneha.p@presidium.edu", status: "active" },
+          { id: "tt2", preferred_name: "Karthik Varma", employee_id: "TVM-219", qualification: "M.Tech., B.Ed.", specialization: "Computer Systems", experience_years: 6, email: "karthik.v@presidium.edu", status: "active" }
+        ]
+      },
+      {
+        id: "blr-intl",
+        name: "Presidium International, Bengaluru",
+        code: "PRS-BLR-03",
+        region: "Karnataka · Whitefield",
+        address: "Whitefield Main Rd, Bengaluru 560066",
+        principal: "Ms. Kavita Rao",
+        board: "IB / IGCSE",
+        status: "active",
+        students_count: 1650,
+        teachers_count: 98,
+        staff_count: 42,
+        classes_count: 12,
+        sections_count: 42,
+        active_users: 1790,
+        fees: { collected: 18400000, pending: 3120000, overdue: 950000 },
+        attendance: {
+          today: { studentPct: 96.2, staffPct: 99.0 },
+          week:  { studentPct: 95.0, staffPct: 99.0 },
+          month: { studentPct: 94.4, staffPct: 99.0 }
+        },
+        classes: [
+          {
+            id: "blr-11",
+            name: "Grade XI (DP1)",
+            grade_level: "11",
+            board_display_name: "IB Diploma",
+            academic_year: "2026–27",
+            student_count: 220,
+            capacity: 240,
+            sections: [
+              { id: "blr-11a", name: "DP1 · Experimental Sciences", room: "Studio Block · 101", capacity: 45, status: "active" },
+              { id: "blr-11b", name: "DP1 · Global Politics & Econ", room: "Studio Block · 102", capacity: 45, status: "active" }
+            ]
+          },
+          {
+            id: "blr-7",
+            name: "Grade VII (MYP2)",
+            grade_level: "7",
+            board_display_name: "IB MYP",
+            academic_year: "2026–27",
+            student_count: 268,
+            capacity: 280,
+            sections: [
+              { id: "blr-7a", name: "MYP2 · Cohort Alpha", room: "Atrium · 105", capacity: 45, status: "active" },
+              { id: "blr-7b", name: "MYP2 · Cohort Beta", room: "Atrium · 106", capacity: 45, status: "active" }
+            ]
+          }
+        ],
+        teachers: [
+          { id: "bt1", preferred_name: "Rohan Deshmukh", employee_id: "BLR-301", qualification: "M.A., PGCE", specialization: "Macroeconomics", experience_years: 12, email: "rohan.d@presidium.edu", status: "active" },
+          { id: "bt2", preferred_name: "Ananya Iyer", employee_id: "BLR-312", qualification: "M.Sc. Chemistry", specialization: "Molecular Sciences", experience_years: 7, email: "ananya.i@presidium.edu", status: "active" }
+        ]
+      }
+    ];
+
+    /* ========================================================================
+       UI STATE & FORMATTERS
+       ======================================================================== */
+    const state = {
+      selectedSchoolId: null,
+      attendancePeriod: "today",
+      detailTab: "classes",
+      expandedClassId: null,
+      filterSchoolId: "all"   /* "all" or a school id — controls dashboard filter */
+    };
+
+    const formatINR = (amount) =>
+      "₹" + Number(amount || 0).toLocaleString("en-IN");
+
+    const formatNum = (num) =>
+      Number(num || 0).toLocaleString("en-IN");
+
+    const appRoot = document.getElementById("app-root");
+    const breadcrumbEl = document.getElementById("topbar-breadcrumb");
+
+    /* ========================================================================
+       RENDER DISPATCHER
+       ======================================================================== */
+    function render() {
+      const activeSchool = SCHOOLS_DATA.find((s) => s.id === state.selectedSchoolId) || null;
+      if (activeSchool) {
+        if (breadcrumbEl) breadcrumbEl.textContent = activeSchool.name;
+        appRoot.innerHTML = renderSchoolDetailView(activeSchool);
+        bindSchoolDetailEvents();
+      } else {
+        if (breadcrumbEl) breadcrumbEl.textContent = "Organisation Dashboard";
+        appRoot.innerHTML = renderOrganisationDashboard();
+        bindDashboardEvents();
+        initScrollShelves();
+        initChartAnimation();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* ========================================================================
+       ORGANISATION DASHBOARD VIEW
+       ======================================================================== */
+    function renderOrganisationDashboard() {
+      /* filter data by selected school */
+      const DS = state.filterSchoolId === "all"
+        ? SCHOOLS_DATA
+        : SCHOOLS_DATA.filter(s => s.id === state.filterSchoolId);
+
+      const totalSchools     = DS.length;
+      const totalStudents    = DS.reduce((a, b) => a + b.students_count, 0);
+      const totalTeachers    = DS.reduce((a, b) => a + b.teachers_count, 0);
+      const totalStaff       = DS.reduce((a, b) => a + b.staff_count, 0);
+      const totalClasses     = DS.reduce((a, b) => a + b.classes_count, 0);
+      const totalSections    = DS.reduce((a, b) => a + b.sections_count, 0);
+      const totalActiveUsers = DS.reduce((a, b) => a + b.active_users, 0);
+
+      const collectedTotal = DS.reduce((a, b) => a + b.fees.collected, 0);
+      const pendingTotal   = DS.reduce((a, b) => a + b.fees.pending, 0);
+      const overdueTotal   = DS.reduce((a, b) => a + b.fees.overdue, 0);
+      const plannedTotal = collectedTotal + pendingTotal + overdueTotal;
+
+      const collectedPct = ((collectedTotal / (plannedTotal || 1)) * 100).toFixed(1);
+      const pendingPct = ((pendingTotal / (plannedTotal || 1)) * 100).toFixed(1);
+      const overduePct = ((overdueTotal / (plannedTotal || 1)) * 100).toFixed(1);
+
+      const kpiShelfItems = [
+        { eyebrow: "Campuses", title: "Total Schools", value: totalSchools, note: "3 active boards", dot: "#0071e3" },
+        { eyebrow: "Learners", title: "Total Students", value: totalStudents, note: "Verified enrollment", dot: "#34c759" },
+        { eyebrow: "Educators", title: "Total Teachers", value: totalTeachers, note: "Full-time faculty", dot: "#5e5ce6" }
+      ];
+
+      return `
+        <!-- Editorial Hero Band -->
+        <section style="padding-inline: var(--gutter);" class="mb-10 md:mb-14 pt-2">
+          <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
+            <div style="flex:0 0 auto; max-width:440px;">
+              <!-- HERO EYEBROW TEXT: change the text below to update the small label above the main heading -->
+              <p class="eyebrow-tag mb-2" style="color:#94a3b8;">Aionpixel Group School</p>
+              <!-- HERO HEADING SIZE: adjust text-[36px]/sm:text-[44px]/lg:text-[52px] below -->
+              <h1 class="sf-display font-semibold leading-[1.08]" style="font-size:clamp(36px,4vw,52px);color:#f1f5f9;">
+                Every school-site, <span style="color:#7dd3fc;">unified in real time.</span>
+              </h1>
+            </div>
+
+            <!-- Hero Fee Summary Line Chart -->
+            <div id="hero-fee-chart" style="flex:1;min-width:0;max-width:500px;">
+              <style>
+                /* chart draw-on animation */
+                .hfc-line {
+                  stroke-dasharray: 650;
+                  stroke-dashoffset: 650;
+                  transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1);
+                }
+                .hfc-area {
+                  opacity: 0;
+                  transition: opacity 0.6s ease 0.8s;
+                }
+                .hfc-dot {
+                  opacity: 0;
+                  transform: scale(0);
+                  transform-box: fill-box;
+                  transform-origin: center;
+                  transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+                }
+                #hero-fee-chart.hfc-visible .hfc-line { stroke-dashoffset: 0; }
+                #hero-fee-chart.hfc-visible .hfc-area { opacity: 1; }
+                #hero-fee-chart.hfc-visible .hfc-dot  { opacity: 1; transform: scale(1); }
+                /* stagger dots */
+                #hero-fee-chart.hfc-visible .hfc-dot:nth-child(1) { transition-delay: 0.9s,  0.9s; }
+                #hero-fee-chart.hfc-visible .hfc-dot:nth-child(2) { transition-delay: 1.0s,  1.0s; }
+                #hero-fee-chart.hfc-visible .hfc-dot:nth-child(3) { transition-delay: 1.1s,  1.1s; }
+                #hero-fee-chart.hfc-visible .hfc-dot:nth-child(4) { transition-delay: 1.2s,  1.2s; }
+                #hero-fee-chart.hfc-visible .hfc-dot:nth-child(5) { transition-delay: 1.3s,  1.3s; }
+                #hero-fee-chart.hfc-visible .hfc-dot:nth-child(6) { transition-delay: 1.4s,  1.4s; }
+                #hero-fee-chart.hfc-visible .hfc-line.hfc-pending  { transition-delay: 0.3s; }
+                @media (prefers-reduced-motion: reduce) {
+                  .hfc-line, .hfc-area, .hfc-dot { transition: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; transform: scale(1) !important; }
+                }
+              </style>
+
+              <div style="
+                background: rgba(9,17,38,0.72);
+                border: 1px solid rgba(125,211,252,0.12);
+                border-radius: 20px;
+                padding: 20px 22px 14px;
+                backdrop-filter: blur(16px);
+                -webkit-backdrop-filter: blur(16px);
+                box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+              ">
+                <!-- chart header -->
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+                  <div>
+                    <p style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:#64748b;margin:0 0 2px;">Fee Collection Trend</p>
+                    <p style="font-size:13px;font-weight:600;color:#e2e8f0;margin:0;">Jul – Dec 2026 · ₹ Lakhs</p>
+                  </div>
+                  <div style="display:flex;gap:14px;font-size:11px;font-weight:600;">
+                    <span style="display:flex;align-items:center;gap:5px;color:#7dd3fc;">
+                      <svg width="20" height="4"><line x1="0" y1="2" x2="20" y2="2" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/></svg>Collected
+                    </span>
+                    <span style="display:flex;align-items:center;gap:5px;color:#fbbf24;">
+                      <svg width="20" height="4"><line x1="0" y1="2" x2="20" y2="2" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round"/></svg>Pending
+                    </span>
+                  </div>
+                </div>
+
+                <!-- SVG chart -->
+                <svg viewBox="0 0 420 155" style="width:100%;height:auto;overflow:visible;" aria-label="Fee collection trend chart">
+                  <defs>
+                    <linearGradient id="hfc-grad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+                      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.0"/>
+                    </linearGradient>
+                    <linearGradient id="hfc-grad2" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.5"/>
+                      <stop offset="100%" stop-color="#7dd3fc" stop-opacity="1"/>
+                    </linearGradient>
+                  </defs>
+
+                  <!-- horizontal grid lines -->
+                  ${[10, 42, 74, 106, 130].map(y => `
+                    <line x1="50" y1="${y}" x2="405" y2="${y}" stroke="rgba(148,163,184,0.08)" stroke-width="1"/>
+                  `).join("")}
+
+                  <!-- Y axis labels (Lakhs) -->
+                  <text x="44" y="133" text-anchor="end" font-size="9" fill="#475569">0</text>
+                  <text x="44" y="109" text-anchor="end" font-size="9" fill="#475569">20</text>
+                  <text x="44" y="77"  text-anchor="end" font-size="9" fill="#475569">40</text>
+                  <text x="44" y="45"  text-anchor="end" font-size="9" fill="#475569">60</text>
+                  <text x="44" y="13"  text-anchor="end" font-size="9" fill="#475569">80</text>
+
+                  <!-- X axis labels -->
+                  ${["Jul","Aug","Sep","Oct","Nov","Dec"].map((m, i) => `
+                    <text x="${50 + i*71}" y="150" text-anchor="middle" font-size="9" fill="#475569">${m}</text>
+                  `).join("")}
+
+                  <!-- area fill under collected line -->
+                  <path class="hfc-area"
+                    d="M50,82 C61.67,78.83 96.67,67.67 120,63 C143.33,58.33 166.67,52.33 190,54 C213.33,55.67 236.67,75.83 260,73 C283.33,70.17 306.67,45.17 330,37 C353.33,28.83 388.33,26.17 405,24 L405,130 L50,130 Z"
+                    fill="url(#hfc-grad)"
+                  />
+
+                  <!-- collected line -->
+                  <path class="hfc-line"
+                    d="M50,82 C61.67,78.83 96.67,67.67 120,63 C143.33,58.33 166.67,52.33 190,54 C213.33,55.67 236.67,75.83 260,73 C283.33,70.17 306.67,45.17 330,37 C353.33,28.83 388.33,26.17 405,24"
+                    fill="none" stroke="url(#hfc-grad2)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                  />
+
+                  <!-- pending line -->
+                  <path class="hfc-line hfc-pending"
+                    d="M50,88 C61.67,89 96.67,91.67 120,94 C143.33,96.33 166.67,103.67 190,102 C213.33,100.33 236.67,83 260,84 C283.33,85 306.67,103.33 330,108 C353.33,112.67 388.33,111.33 405,112"
+                    fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4"
+                  />
+
+                  <!-- collected dots -->
+                  ${[[50,82],[120,63],[190,54],[260,73],[330,37],[405,24]].map(([x,y]) => `
+                    <circle class="hfc-dot" cx="${x}" cy="${y}" r="4" fill="#0ea5e9" stroke="#f1f5f9" stroke-width="1.5"/>
+                  `).join("")}
+                </svg>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Horizontal KPI Shelf with Paddles -->
+        <section id="kpi-shelf" aria-label="Network Key Metrics" class="mb-12 md:mb-16">
+          <div style="padding-inline: var(--gutter);" class="mb-5">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+              <h2 class="sf-display text-[22px] font-semibold sm:text-[26px]" style="color:#f1f5f9;">
+                Management Dashboard
+              </h2>
+              ${state.filterSchoolId !== "all" ? `<span style="font-size:12px;color:#94a3b8;font-weight:500;">Showing: <strong style="color:#7dd3fc;">${DS[0] ? DS[0].name : ""}</strong></span>` : ""}
+            </div>
+            <!-- SCHOOL FILTER DROPDOWN -->
+            <div style="position:relative;display:inline-block;">
+              <select id="school-filter-select" style="
+                appearance:none;-webkit-appearance:none;
+                background:rgba(9,17,38,0.80);
+                border:1px solid rgba(125,211,252,0.25);
+                border-radius:12px;
+                color:#e2e8f0;
+                font-size:13px;font-weight:600;
+                padding:9px 40px 9px 14px;
+                cursor:pointer;
+                outline:none;
+                backdrop-filter:blur(12px);
+                -webkit-backdrop-filter:blur(12px);
+                box-shadow:0 4px 16px rgba(0,0,0,0.3);
+                transition:border-color 0.2s,box-shadow 0.2s;
+                min-width:220px;
+              ">
+                <option value="all"  ${state.filterSchoolId === "all"  ? "selected" : ""}>All Schools</option>
+                ${SCHOOLS_DATA.map(s => `
+                  <option value="${s.id}" ${state.filterSchoolId === s.id ? "selected" : ""}>${s.name.split(",")[0]}</option>
+                `).join("")}
+              </select>
+              <!-- chevron icon -->
+              <svg style="position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;"
+                width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="shelf-wrapper">
+            <button type="button" class="paddlenav-btn paddlenav-prev" aria-label="Scroll metrics left" data-dir="-1">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+
+            <div class="shelf-track">
+              ${kpiShelfItems.map((k) => `
+                <div class="shelf-snap-item ed-card ed-card-hover w-[236px] sm:w-[252px] p-6 flex flex-col justify-between min-h-[188px]">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="eyebrow-tag">${k.eyebrow}</span>
+                    <span class="h-2.5 w-2.5 rounded-full" style="background-color: ${k.dot};"></span>
+                  </div>
+                  <div class="my-4">
+                    <p class="sf-display tabular-nums text-[36px] font-semibold leading-none text-[#1d1d1f]">${formatNum(k.value)}</p>
+                    <p class="mt-2 text-[15px] font-semibold text-[#1d1d1f]">${k.title}</p>
+                  </div>
+                  <p class="text-[12px] text-[#6e6e73]">${k.note}</p>
+                </div>
+              `).join("")}
+
+              <!-- Fee Bar Chart Card in KPI Shelf -->
+              ${(() => {
+                const feeItems = [
+                  { label: "Collected", val: collectedTotal,                       color: "#38bdf8", grad: ["#7dd3fc","#0ea5e9"], textColor: "#0ea5e9" },
+                  { label: "Pending",   val: pendingTotal,                         color: "#fbbf24", grad: ["#fde68a","#f59e0b"], textColor: "#f59e0b" },
+                  { label: "Overdue",   val: overdueTotal,                         color: "#f87171", grad: ["#fca5a5","#ef4444"], textColor: "#ef4444" },
+                  { label: "Planned",   val: collectedTotal+pendingTotal+overdueTotal, color: "#a78bfa", grad: ["#c4b5fd","#7c3aed"], textColor: "#a78bfa" }
+                ];
+                const sqrtMax = Math.sqrt(Math.max(...feeItems.map(f => f.val)));
+                const chartH = 148;
+                return `
+                  <style>
+                    .fee-bar-card  { background:rgba(9,17,38,0.82); border:1px solid rgba(125,211,252,0.13); border-radius:24px;
+                                     backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+                                     box-shadow:0 8px 28px rgba(0,0,0,0.4); }
+                    /* base state — hidden */
+                    .fee-kpi-bar   { width:100%; border-radius:10px 10px 4px 4px; transform:scaleY(0); transform-origin:bottom; opacity:0;
+                                     transition: transform 0.72s cubic-bezier(0.34,1.26,0.64,1), opacity 0.35s ease; }
+                    .fee-kpi-label { opacity:0; transform:translateY(6px);
+                                     transition: opacity 0.3s ease, transform 0.3s ease; }
+
+                    /* triggered: bars grow in */
+                    #kpi-fee-chart.fee-chart-on .fee-kpi-bar   { transform:scaleY(1); opacity:1; }
+                    #kpi-fee-chart.fee-chart-on .fee-kpi-label { opacity:1; transform:translateY(0); }
+
+                    /* stagger delays */
+                    #kpi-fee-chart.fee-chart-on .fee-kpi-bar:nth-child(1)   { transition-delay: 0s,     0s; }
+                    #kpi-fee-chart.fee-chart-on .fee-kpi-bar:nth-child(2)   { transition-delay: 0.13s,  0.13s; }
+                    #kpi-fee-chart.fee-chart-on .fee-kpi-bar:nth-child(3)   { transition-delay: 0.26s,  0.26s; }
+                    #kpi-fee-chart.fee-chart-on .fee-kpi-bar:nth-child(4)   { transition-delay: 0.39s,  0.39s; }
+                    #kpi-fee-chart.fee-chart-on .fee-kpi-label:nth-child(1) { transition-delay: 0.55s,  0.55s; }
+                    #kpi-fee-chart.fee-chart-on .fee-kpi-label:nth-child(2) { transition-delay: 0.67s,  0.67s; }
+                    #kpi-fee-chart.fee-chart-on .fee-kpi-label:nth-child(3) { transition-delay: 0.79s,  0.79s; }
+                    #kpi-fee-chart.fee-chart-on .fee-kpi-label:nth-child(4) { transition-delay: 0.91s,  0.91s; }
+
+                    /* scroll-driven shimmer on each bar while in view */
+                    @supports (animation-timeline: view()) {
+                      #kpi-fee-chart.fee-chart-on .fee-kpi-bar {
+                        animation: feeScrollPulse linear both;
+                        animation-timeline: view();
+                        animation-range: entry 10% cover 55%;
+                      }
+                      @keyframes feeScrollPulse {
+                        from { filter: brightness(0.75) saturate(0.7); }
+                        to   { filter: brightness(1.15) saturate(1.2); }
+                      }
+                    }
+
+                    @media (prefers-reduced-motion: reduce) {
+                      .fee-kpi-bar, .fee-kpi-label { transition:none !important; transform:none !important; opacity:1 !important; animation:none !important; }
+                    }
+                  </style>
+
+                  <div id="kpi-fee-chart" class="shelf-snap-item fee-bar-card w-[320px] sm:w-[360px] p-6 flex flex-col justify-between min-h-[220px]">
+                    <div>
+                      <p class="eyebrow-tag" style="color:#64748b;">Financial Summary</p>
+                      <p style="font-size:15px;font-weight:700;color:#e2e8f0;margin:4px 0 0;">Collected · Pending · Overdue · Planned</p>
+                    </div>
+
+                    <!-- Bar chart area -->
+                    <div style="display:flex;align-items:flex-end;gap:10px;height:${chartH}px;margin:14px 0 10px;">
+                      ${feeItems.map((f, i) => {
+                        const h = Math.max(8, Math.round((Math.sqrt(f.val) / sqrtMax) * chartH));
+                        return `
+                          <div style="flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;">
+                            <div class="fee-kpi-bar" style="height:${h}px;width:100%;max-width:38px;background:linear-gradient(180deg,${f.grad[0]},${f.grad[1]});"></div>
+                          </div>
+                        `;
+                      }).join("")}
+                    </div>
+
+                    <!-- Amount labels row -->
+                    <div style="display:flex;gap:10px;">
+                      ${feeItems.map((f) => `
+                        <div class="fee-kpi-label" style="flex:1;text-align:center;">
+                          <p style="font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#475569;margin:0 0 2px;">${f.label}</p>
+                          <p style="font-size:10px;font-weight:700;color:${f.textColor};margin:0;font-variant-numeric:tabular-nums;">₹${(f.val/100000).toFixed(1)}L</p>
+                        </div>
+                      `).join("")}
+                    </div>
+                  </div>
+                `;
+              })()}
+            </div>
+
+            <button type="button" class="paddlenav-btn paddlenav-next" aria-label="Scroll metrics right" data-dir="1">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- User Distribution & Academic Structure Grid -->
+        <section id="analytics-grid" style="padding-inline: var(--gutter);" aria-label="User Distribution and Academic Structure" class="mb-12 md:mb-16">
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <!-- User Distribution Card — Animated Column Chart -->
+            <div class="ed-card p-7 sm:p-8 flex flex-col">
+              <div class="flex items-start justify-between gap-4 mb-6">
+                <div>
+                  <p class="eyebrow-tag mb-1">Directory Composition</p>
+                  <h2 class="sf-display text-[24px] font-semibold text-[#1d1d1f]">User Distribution</h2>
+                </div>
+                <span class="pill-neutral tabular-nums">${formatNum(totalActiveUsers)} total</span>
+              </div>
+
+              ${(() => {
+                const bars = [
+                  { label: "Students",  count: totalStudents,  color: "#0071e3", grad: ["#3b9eff","#0055cc"] },
+                  { label: "Teachers",  count: totalTeachers,  color: "#5e5ce6", grad: ["#8b89f5","#3d3bba"] },
+                  { label: "Staff",     count: totalStaff,     color: "#f56300", grad: ["#ff8c3a","#c24e00"] }
+                ];
+                const maxVal = Math.max(...bars.map(b => b.count));
+                return `
+                  <style>
+                    .col-chart-wrap { display:flex; align-items:flex-end; gap:18px; height:180px; margin-bottom:20px; }
+                    .col-bar-outer  { flex:1; display:flex; flex-direction:column; align-items:center; gap:8px; height:100%; justify-content:flex-end; }
+                    .col-pct-label  { font-size:12px; font-weight:700; letter-spacing:-0.01em; opacity:0; transform:translateY(6px);
+                                      transition: opacity 0.4s ease, transform 0.4s ease; }
+                    .col-bar        { width:100%; position:relative; border-radius:12px 12px 6px 6px; overflow:hidden; background:#f0f0f5;
+                                      transform:scaleY(0); transform-origin:bottom; opacity:0;
+                                      transition: transform 0.72s cubic-bezier(0.34,1.26,0.64,1), opacity 0.4s ease; }
+                    .col-bar-fill   { position:absolute; inset:0; border-radius:inherit; }
+                    .col-bar-shine  { position:absolute; top:6px; left:8px; right:8px; height:6px; background:rgba(255,255,255,0.28); border-radius:3px; }
+                    /* triggered state */
+                    .col-chart-wrap.chart-visible .col-bar {
+                      transform: scaleY(1);
+                      opacity: 1;
+                    }
+                    .col-chart-wrap.chart-visible .col-pct-label {
+                      opacity: 1;
+                      transform: translateY(0);
+                    }
+                    @media (prefers-reduced-motion: reduce) {
+                      .col-bar, .col-pct-label { transition: none !important; transform: none !important; opacity: 1 !important; }
+                    }
+                  </style>
+
+                  <div class="col-chart-wrap" id="user-dist-chart">
+                    ${bars.map((b, i) => {
+                      const heightPct = Math.max(6, Math.round((b.count / maxVal) * 100));
+                      const pct = Math.round((b.count / (totalActiveUsers || 1)) * 100);
+                      const delay = i * 0.13;
+                      return `
+                        <div class="col-bar-outer">
+                          <span class="col-pct-label" style="color:${b.color}; transition-delay:${delay + 0.3}s;">${pct}%</span>
+                          <div class="col-bar" style="height:${heightPct}%; transition-delay:${delay}s;">
+                            <div class="col-bar-fill" style="background:linear-gradient(180deg,${b.grad[0]},${b.grad[1]});"></div>
+                            <div class="col-bar-shine"></div>
+                          </div>
+                        </div>
+                      `;
+                    }).join("")}
+                  </div>
+
+                  <!-- Legend row -->
+                  <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                    ${bars.map(b => `
+                      <div style="display:flex;align-items:center;gap:7px;font-size:13px;">
+                        <span style="width:10px;height:10px;border-radius:3px;background:${b.color};flex-shrink:0;"></span>
+                        <span style="color:#424245;font-weight:500;">${b.label}</span>
+                        <span style="color:#1d1d1f;font-weight:700;font-variant-numeric:tabular-nums;">${formatNum(b.count)}</span>
+                      </div>
+                    `).join("")}
+                  </div>
+                `;
+              })()}
+
+              <div class="mt-auto pt-5 border-t border-black/[0.06] flex items-center justify-between text-[13px] text-[#6e6e73]" style="margin-top:20px;">
+                <span>Student-to-Teacher Ratio</span>
+                <span class="font-semibold text-[#1d1d1f] tabular-nums">
+                  ${totalTeachers > 0 ? (totalStudents / totalTeachers).toFixed(1) : "0.0"} : 1
+                </span>
+              </div>
+            </div>
+
+            <!-- Academic Structure Card -->
+            <div class="ed-card p-7 sm:p-8 flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-4 mb-6">
+                  <div>
+                    <p class="eyebrow-tag mb-1">Pedagogical Footprint</p>
+                    <h2 class="sf-display text-[24px] font-semibold text-[#1d1d1f]">Academic Structure</h2>
+                  </div>
+                  <span class="pill-orange">CBSE · ICSE · IB</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                  <div class="rounded-[22px] bg-[#f5f5f7] p-5">
+                    <p class="sf-display tabular-nums text-[28px] font-semibold text-[#1d1d1f]">${totalSchools}</p>
+                    <p class="mt-1 text-[13px] text-[#6e6e73]">Active Campuses</p>
+                  </div>
+                  <div class="rounded-[22px] bg-[#f5f5f7] p-5">
+                    <p class="sf-display tabular-nums text-[28px] font-semibold text-[#1d1d1f]">${totalClasses}</p>
+                    <p class="mt-1 text-[13px] text-[#6e6e73]">Classes Offered</p>
+                  </div>
+                  <div class="rounded-[22px] bg-[#f5f5f7] p-5">
+                    <p class="sf-display tabular-nums text-[28px] font-semibold text-[#1d1d1f]">${totalSections}</p>
+                    <p class="mt-1 text-[13px] text-[#6e6e73]">Sections Running</p>
+                  </div>
+                  <div class="rounded-[22px] bg-[#f5f5f7] p-5">
+                    <p class="sf-display tabular-nums text-[28px] font-semibold text-[#1d1d1f]">${totalClasses > 0 ? Math.round(totalStudents / totalClasses) : 0}</p>
+                    <p class="mt-1 text-[13px] text-[#6e6e73]">Avg Students / Class</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-6 pt-4 border-t border-black/[0.06] flex items-center justify-between text-[13px] text-[#6e6e73]">
+                <span>Average Sections per Class</span>
+                <span class="font-semibold text-[#1d1d1f] tabular-nums">
+                  ${totalClasses > 0 ? (totalSections / totalClasses).toFixed(1) : "0.0"}
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Fees Section: Stacked Breakdown + Donut Ring + Per-School Bars (INR) -->
+        <section id="fees-section" style="padding-inline: var(--gutter);" aria-label="Fees Ledger" class="mb-12 md:mb-16">
+          <div class="ed-card p-7 sm:p-9">
+            <div class="flex flex-col justify-between gap-4 border-b border-black/[0.06] pb-6 mb-7 md:flex-row md:items-end">
+              <div>
+                <p class="eyebrow-tag mb-1">Network Financial Ledger</p>
+                <h2 class="sf-display text-[24px] font-semibold text-[#1d1d1f] sm:text-[28px]">
+                  Fees — Collected vs. Pending vs. Overdue.
+                </h2>
+                <p class="mt-1 text-[14px] text-[#6e6e73]">Consolidated tuition &amp; campus fee status denominated in INR (₹)</p>
+              </div>
+              <div class="md:text-right">
+                <p class="text-[12px] text-[#6e6e73]">Total Planned Network Fees</p>
+                <p class="sf-display tabular-nums text-[28px] font-semibold text-[#1d1d1f]">${formatINR(plannedTotal)}</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 items-center">
+              <!-- Donut Ring Summary (4 Cols) -->
+              <div class="lg:col-span-4 flex flex-col items-center rounded-[24px] bg-[#f5f5f7] p-6">
+                <div class="relative flex h-[176px] w-[176px] items-center justify-center">
+                  <svg viewBox="0 0 120 120" class="h-full w-full -rotate-90">
+                    <circle cx="60" cy="60" r="46" fill="none" stroke="#e5e5ea" stroke-width="14" />
+                    <circle
+                      cx="60" cy="60" r="46" fill="none" stroke="#34c759" stroke-width="14"
+                      stroke-dasharray="${(Number(collectedPct) / 100) * 289.02} 289.02"
+                      stroke-dashoffset="0"
+                    />
+                    <circle
+                      cx="60" cy="60" r="46" fill="none" stroke="#ff9f0a" stroke-width="14"
+                      stroke-dasharray="${(Number(pendingPct) / 100) * 289.02} 289.02"
+                      stroke-dashoffset="-${(Number(collectedPct) / 100) * 289.02}"
+                    />
+                    <circle
+                      cx="60" cy="60" r="46" fill="none" stroke="#b64400" stroke-width="14"
+                      stroke-dasharray="${(Number(overduePct) / 100) * 289.02} 289.02"
+                      stroke-dashoffset="-${((Number(collectedPct) + Number(pendingPct)) / 100) * 289.02}"
+                    />
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span class="eyebrow-tag">Collected</span>
+                    <span class="sf-display tabular-nums text-[24px] font-semibold text-[#1d1d1f]">${collectedPct}%</span>
+                  </div>
+                </div>
+
+                <div class="mt-5 w-full space-y-2.5 text-[13px]">
+                  <div class="flex items-center justify-between">
+                    <span class="flex items-center gap-2 text-[#1d1d1f] font-medium">
+                      <span class="h-2.5 w-2.5 rounded-full bg-[#34c759]"></span>Collected
+                    </span>
+                    <span class="tabular-nums font-semibold text-[#1d1d1f]">${formatINR(collectedTotal)}</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="flex items-center gap-2 text-[#1d1d1f] font-medium">
+                      <span class="h-2.5 w-2.5 rounded-full bg-[#ff9f0a]"></span>Pending
+                    </span>
+                    <span class="tabular-nums font-semibold text-[#1d1d1f]">${formatINR(pendingTotal)}</span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="flex items-center gap-2 text-[#b64400] font-semibold">
+                      <span class="h-2.5 w-2.5 rounded-full bg-[#b64400]"></span>Overdue (${overduePct}%)
+                    </span>
+                    <span class="tabular-nums font-semibold text-[#b64400]">${formatINR(overdueTotal)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Per-School Stacked Horizontal Bars (8 Cols) -->
+              <div class="lg:col-span-8 space-y-5">
+                ${DS.map((sch) => {
+                  const sum = sch.fees.collected + sch.fees.pending + sch.fees.overdue;
+                  const cW = ((sch.fees.collected / sum) * 100).toFixed(1);
+                  const pW = ((sch.fees.pending / sum) * 100).toFixed(1);
+                  const oW = ((sch.fees.overdue / sum) * 100).toFixed(1);
+                  return `
+                    <div class="rounded-[22px] border border-black/[0.06] bg-[#fbfbfd] p-5">
+                      <div class="flex flex-col justify-between gap-1 sm:flex-row sm:items-center mb-3">
+                        <div>
+                          <h3 class="text-[16px] font-semibold text-[#1d1d1f]">${sch.name}</h3>
+                          <p class="text-[12px] text-[#6e6e73]">${sch.code} · ${sch.board}</p>
+                        </div>
+                        <span class="tabular-nums text-[14px] font-semibold text-[#1d1d1f]">${formatINR(sum)}</span>
+                      </div>
+
+                      <div class="flex h-3 w-full overflow-hidden rounded-full bg-[#ececee]">
+                        <div style="width: ${cW}%; background-color: #34c759;" title="Collected: ${formatINR(sch.fees.collected)}"></div>
+                        <div style="width: ${pW}%; background-color: #ff9f0a;" title="Pending: ${formatINR(sch.fees.pending)}"></div>
+                        <div style="width: ${oW}%; background-color: #b64400;" title="Overdue: ${formatINR(sch.fees.overdue)}"></div>
+                      </div>
+
+                      <div class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[12px] text-[#6e6e73] tabular-nums">
+                        <span>Collected: <strong class="text-[#1d1d1f]">${formatINR(sch.fees.collected)}</strong> (${cW}%)</span>
+                        <span>Pending: <strong class="text-[#1d1d1f]">${formatINR(sch.fees.pending)}</strong> (${pW}%)</span>
+                        <span>Overdue: <strong class="text-[#b64400]">${formatINR(sch.fees.overdue)}</strong> (${oW}%)</span>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Attendance Section with Period Selector -->
+        <section id="attendance-section" style="padding-inline: var(--gutter);" aria-label="Attendance Analytics" class="mb-12 md:mb-16">
+          <div class="ed-card p-7 sm:p-9">
+            <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center mb-2">
+              <div>
+                <p class="eyebrow-tag mb-1">Daily &amp; Period Presence</p>
+                <h2 class="sf-display text-[24px] font-semibold text-[#1d1d1f] sm:text-[28px]">
+                  Student &amp; Staff Attendance.
+                </h2>
+              </div>
+
+              <div class="flex items-center gap-2.5">
+                <label for="period-selector" class="text-[12px] font-medium text-[#6e6e73]">Student Window:</label>
+                <select id="period-selector" class="rounded-full border border-[#d2d2d7] bg-white px-4 py-2 text-[13px] font-medium text-[#1d1d1f] shadow-2xs hover:border-[#86868b] cursor-pointer">
+                  <option value="today" ${state.attendancePeriod === "today" ? "selected" : ""}>Today</option>
+                  <option value="week" ${state.attendancePeriod === "week" ? "selected" : ""}>This Week</option>
+                  <option value="month" ${state.attendancePeriod === "month" ? "selected" : ""}>This Month</option>
+                </select>
+              </div>
+            </div>
+
+            <p class="text-[13px] text-[#6e6e73] mb-7">
+              Note: Staff % always reflects today’s snapshot (no multi-day range aggregate available yet), while Student % adapts to the selected period.
+            </p>
+
+            <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+              ${DS.map((sch) => {
+                const entry = sch.attendance[state.attendancePeriod] || sch.attendance.today;
+                return `
+                  <div class="rounded-[24px] bg-[#f5f5f7] p-6 flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="eyebrow-tag">${sch.code}</span>
+                        <span class="pill-neutral">${state.attendancePeriod === "today" ? "Today" : state.attendancePeriod === "week" ? "This Week" : "This Month"}</span>
+                      </div>
+                      <h3 class="text-[16px] font-semibold text-[#1d1d1f] mt-1 mb-5">${sch.name}</h3>
+                    </div>
+
+                    <div class="space-y-4">
+                      <div>
+                        <div class="flex items-baseline justify-between mb-1.5">
+                          <span class="text-[13px] text-[#424245]">Student Attendance</span>
+                          <span class="sf-display tabular-nums text-[22px] font-semibold text-[#0071e3]">${entry.studentPct.toFixed(1)}%</span>
+                        </div>
+                        <div class="h-2.5 w-full overflow-hidden rounded-full bg-white">
+                          <div class="h-full rounded-full bg-[#0071e3] transition-all duration-300" style="width: ${entry.studentPct}%;"></div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <div class="flex items-baseline justify-between mb-1.5">
+                          <span class="text-[13px] text-[#424245]">Staff Attendance <span class="text-[11px] text-[#6e6e73]">(Today)</span></span>
+                          <span class="sf-display tabular-nums text-[20px] font-semibold text-[#1d1d1f]">${entry.staffPct.toFixed(1)}%</span>
+                        </div>
+                        <div class="h-2.5 w-full overflow-hidden rounded-full bg-white">
+                          <div class="h-full rounded-full bg-[#1d1d1f] transition-all duration-300" style="width: ${entry.staffPct}%;"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        </section>
+
+        <!-- Horizontal Schools Shelf with Paddles & Drill-Down -->
+        <section id="schools-shelf" aria-label="Schools Directory">
+          <div style="padding-inline: var(--gutter);" class="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-baseline">
+            <div>
+              <p class="eyebrow-tag mb-1" style="color:#64748b;">Campus Directory</p>
+              <h2 class="sf-display text-[24px] font-semibold sm:text-[28px]" style="color:#f1f5f9;">
+                Schools in organisation. <span style="color:#7dd3fc;">Select a school to view classes, sections &amp; teachers.</span>
+              </h2>
+            </div>
+          </div>
+
+          <div class="shelf-wrapper">
+            <button type="button" class="paddlenav-btn paddlenav-prev" aria-label="Scroll schools left" data-dir="-1">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+
+            <div class="shelf-track">
+              ${DS.map((sch) => `
+                <article
+                  tabindex="0"
+                  data-school-id="${sch.id}"
+                  class="school-drilldown shelf-snap-item ed-card ed-card-hover w-[330px] sm:w-[376px] p-7 cursor-pointer flex flex-col justify-between"
+                >
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                      <span class="pill-neutral">${sch.code} · ${sch.board}</span>
+                      <span class="pill-orange">Active</span>
+                    </div>
+
+                    <h3 class="sf-display text-[22px] font-semibold leading-snug text-[#1d1d1f]">${sch.name}</h3>
+                    <p class="mt-1.5 text-[13px] text-[#6e6e73]">${sch.address}</p>
+                    <p class="mt-2 text-[13px] text-[#424245]">Principal: <span class="font-medium text-[#1d1d1f]">${sch.principal}</span></p>
+
+                    <div class="mt-6 grid grid-cols-3 gap-2.5 rounded-[20px] bg-[#f5f5f7] p-3.5 text-center tabular-nums">
+                      <div>
+                        <p class="text-[17px] font-semibold text-[#1d1d1f]">${formatNum(sch.students_count)}</p>
+                        <p class="text-[11px] text-[#6e6e73]">Students</p>
+                      </div>
+                      <div>
+                        <p class="text-[17px] font-semibold text-[#1d1d1f]">${sch.teachers_count}</p>
+                        <p class="text-[11px] text-[#6e6e73]">Teachers</p>
+                      </div>
+                      <div>
+                        <p class="text-[17px] font-semibold text-[#1d1d1f]">${sch.classes_count} / ${sch.sections_count}</p>
+                        <p class="text-[11px] text-[#6e6e73]">Cls / Sec</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="mt-6 pt-4 border-t border-black/[0.06] flex items-center justify-between text-[14px] font-medium text-[#0066cc]">
+                    <span>Inspect School Detail</span>
+                    <span aria-hidden="true">→</span>
+                  </div>
+                </article>
+              `).join("")}
+            </div>
+
+            <button type="button" class="paddlenav-btn paddlenav-next" aria-label="Scroll schools right" data-dir="1">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    function initChartAnimation() {
+      /* Column chart (user distribution) */
+      const colChart = document.getElementById("user-dist-chart");
+      if (colChart) {
+        const obs1 = new IntersectionObserver((entries) => {
+          entries.forEach((e) => { if (e.isIntersecting) { colChart.classList.add("chart-visible"); obs1.disconnect(); } });
+        }, { threshold: 0.25 });
+        obs1.observe(colChart);
+      }
+
+      /* Hero fee line chart */
+      const lineChart = document.getElementById("hero-fee-chart");
+      if (lineChart) {
+        const obs2 = new IntersectionObserver((entries) => {
+          entries.forEach((e) => { if (e.isIntersecting) { lineChart.classList.add("hfc-visible"); obs2.disconnect(); } });
+        }, { threshold: 0.15 });
+        obs2.observe(lineChart);
+      }
+
+      /* KPI shelf fee bar chart — bidirectional: replays on every scroll-into-view */
+      const feeChart = document.getElementById("kpi-fee-chart");
+      if (feeChart) {
+        const obs3 = new IntersectionObserver((entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              feeChart.classList.add("fee-chart-on");
+            } else {
+              /* reset so animation replays next time */
+              feeChart.classList.remove("fee-chart-on");
+            }
+          });
+        }, { threshold: 0.25, rootMargin: "0px 0px -60px 0px" });
+        obs3.observe(feeChart);
+      }
+    }
+
+    /* smooth fade transition then re-render with new filter */
+    function setFilter(schoolId) {
+      if (state.filterSchoolId === schoolId) return;
+      const root = document.getElementById("app-root");
+      root.style.transition = "opacity 0.22s ease, transform 0.22s ease";
+      root.style.opacity = "0";
+      root.style.transform = "translateY(6px)";
+      setTimeout(() => {
+        state.filterSchoolId = schoolId;
+        render();
+        requestAnimationFrame(() => {
+          const r2 = document.getElementById("app-root");
+          r2.style.transition = "opacity 0.3s ease, transform 0.3s ease";
+          r2.style.opacity = "1";
+          r2.style.transform = "translateY(0)";
+        });
+      }, 230);
+    }
+
+    function bindDashboardEvents() {
+      /* school filter dropdown */
+      const filterSelect = document.getElementById("school-filter-select");
+      if (filterSelect) {
+        filterSelect.addEventListener("focus", () => {
+          filterSelect.style.borderColor = "rgba(125,211,252,0.6)";
+          filterSelect.style.boxShadow = "0 0 0 3px rgba(56,189,248,0.15)";
+        });
+        filterSelect.addEventListener("blur", () => {
+          filterSelect.style.borderColor = "rgba(125,211,252,0.25)";
+          filterSelect.style.boxShadow = "0 4px 16px rgba(0,0,0,0.3)";
+        });
+        filterSelect.addEventListener("change", (e) => setFilter(e.target.value));
+      }
+
+      const periodSelect = document.getElementById("period-selector");
+      if (periodSelect) {
+        periodSelect.addEventListener("change", (e) => {
+          state.attendancePeriod = e.target.value;
+          render();
+        });
+      }
+
+      document.querySelectorAll(".school-drilldown").forEach((el) => {
+        const openDetail = () => {
+          state.selectedSchoolId = el.dataset.schoolId;
+          state.detailTab = "classes";
+          state.expandedClassId = null;
+          render();
+        };
+        el.addEventListener("click", openDetail);
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openDetail();
+          }
+        });
+      });
+    }
+
+    function initScrollShelves() {
+      document.querySelectorAll(".shelf-wrapper").forEach((wrapper) => {
+        const track = wrapper.querySelector(".shelf-track");
+        const prevBtn = wrapper.querySelector(".paddlenav-prev");
+        const nextBtn = wrapper.querySelector(".paddlenav-next");
+        if (!track || !prevBtn || !nextBtn) return;
+
+        const syncPaddles = () => {
+          const maxScroll = track.scrollWidth - track.clientWidth;
+          prevBtn.classList.toggle("is-visible", track.scrollLeft > 12);
+          nextBtn.classList.toggle("is-visible", maxScroll - track.scrollLeft > 12);
+        };
+
+        prevBtn.addEventListener("click", () => {
+          track.scrollBy({ left: -Math.min(track.clientWidth * 0.75, 620), behavior: "smooth" });
+        });
+
+        nextBtn.addEventListener("click", () => {
+          track.scrollBy({ left: Math.min(track.clientWidth * 0.75, 620), behavior: "smooth" });
+        });
+
+        track.addEventListener("scroll", syncPaddles, { passive: true });
+        window.addEventListener("resize", syncPaddles);
+        requestAnimationFrame(syncPaddles);
+      });
+    }
+
+    /* ========================================================================
+       SCHOOL DETAIL VIEW (Classes & Sections + Teachers)
+       ======================================================================== */
+    function renderSchoolDetailView(school) {
+      const quickStats = [
+        { label: "Students", value: school.students_count },
+        { label: "Teachers", value: school.teachers_count },
+        { label: "Staff", value: school.staff_count },
+        { label: "Classes", value: school.classes_count },
+        { label: "Sections", value: school.sections_count }
+      ];
+
+      return `
+        <div style="padding-inline: var(--gutter);">
+          <div class="mb-6">
+            <button id="back-to-org" type="button" class="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[13px] font-medium text-[#0066cc] shadow-2xs hover:bg-[#fafafa] transition-colors">
+              <span>←</span>
+              <span>Back to All Schools</span>
+            </button>
+          </div>
+
+          <!-- School Header Card -->
+          <section class="ed-card p-7 sm:p-9 mb-8">
+            <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-start mb-7">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-2.5">
+                  <span class="pill-neutral">${school.code}</span>
+                  <span class="pill-neutral">${school.board}</span>
+                  <span class="pill-orange">Active Campus</span>
+                </div>
+                <h1 class="sf-display text-[32px] font-semibold leading-tight text-[#1d1d1f] sm:text-[46px]">
+                  ${school.name}
+                </h1>
+                <p class="mt-2 text-[14px] text-[#6e6e73]">
+                  ${school.address} · Principal: <strong class="font-medium text-[#1d1d1f]">${school.principal}</strong>
+                </p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3.5 sm:grid-cols-5">
+              ${quickStats.map((st) => `
+                <div class="rounded-[22px] bg-[#f5f5f7] p-4 text-center">
+                  <p class="sf-display tabular-nums text-[26px] font-semibold text-[#1d1d1f]">${formatNum(st.value)}</p>
+                  <p class="mt-1 text-[12px] text-[#6e6e73]">${st.label}</p>
+                </div>
+              `).join("")}
+            </div>
+          </section>
+
+          <!-- Tabbed Hierarchy & Faculty Card -->
+          <section class="ed-card p-7 sm:p-9">
+            <div class="flex flex-wrap items-center gap-2.5 border-b border-black/[0.06] pb-5 mb-7">
+              <button
+                type="button"
+                data-tab="classes"
+                class="detail-tab rounded-full px-5 py-2 text-[14px] font-medium transition-colors ${
+                  state.detailTab === "classes"
+                    ? "bg-[#0071e3] text-white"
+                    : "bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]"
+                }"
+              >
+                Classes &amp; Sections (${school.classes.length})
+              </button>
+              <button
+                type="button"
+                data-tab="teachers"
+                class="detail-tab rounded-full px-5 py-2 text-[14px] font-medium transition-colors ${
+                  state.detailTab === "teachers"
+                    ? "bg-[#0071e3] text-white"
+                    : "bg-[#f5f5f7] text-[#1d1d1f] hover:bg-[#e8e8ed]"
+                }"
+              >
+                Teachers (${school.teachers.length})
+              </button>
+            </div>
+
+            ${state.detailTab === "classes" ? renderClassesAccordion(school) : renderTeachersTable(school)}
+          </section>
+        </div>
+      `;
+    }
+
+    function renderClassesAccordion(school) {
+      if (!school.classes || school.classes.length === 0) {
+        return `<p class="py-12 text-center text-[14px] text-[#6e6e73]">No classes found for this school.</p>`;
+      }
+
+      return `
+        <div class="space-y-3.5">
+          ${school.classes.map((cls) => {
+            const open = state.expandedClassId === cls.id;
+            return `
+              <div class="rounded-[22px] border border-black/[0.07] bg-white overflow-hidden">
+                <button
+                  type="button"
+                  data-class-id="${cls.id}"
+                  aria-expanded="${open}"
+                  class="class-toggle flex w-full flex-col justify-between gap-3 px-6 py-4 text-left hover:bg-[#fbfbfd] sm:flex-row sm:items-center transition-colors"
+                >
+                  <div>
+                    <h3 class="text-[16px] font-semibold text-[#1d1d1f]">${cls.name}</h3>
+                    <p class="text-[12px] text-[#6e6e73]">
+                      Grade ${cls.grade_level} · ${cls.board_display_name} · ${cls.academic_year}
+                    </p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-4 text-[13px] text-[#424245] tabular-nums">
+                    <span><strong class="text-[#1d1d1f]">${cls.student_count}</strong> students</span>
+                    <span><strong class="text-[#1d1d1f]">${cls.sections.length}</strong> sections</span>
+                    <span class="text-[#6e6e73]">Cap: ${cls.capacity}</span>
+                    <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#f5f5f7] text-[15px] font-semibold text-[#1d1d1f]">
+                      ${open ? "−" : "+"}
+                    </span>
+                  </div>
+                </button>
+
+                ${open ? `
+                  <div class="border-t border-black/[0.06] bg-[#f5f5f7]/75 px-6 py-5">
+                    <p class="eyebrow-tag mb-3">Sections · ${cls.name}</p>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      ${cls.sections.map((sec) => `
+                        <div class="rounded-[18px] bg-white p-4 border border-black/[0.05] flex items-center justify-between gap-3">
+                          <div>
+                            <p class="text-[14px] font-semibold text-[#1d1d1f]">${sec.name}</p>
+                            <p class="text-[12px] text-[#6e6e73] tabular-nums">${sec.room} · Cap ${sec.capacity}</p>
+                          </div>
+                          <span class="pill-neutral">Active</span>
+                        </div>
+                      `).join("")}
+                    </div>
+                  </div>
+                ` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function renderTeachersTable(school) {
+      if (!school.teachers || school.teachers.length === 0) {
+        return `<p class="py-12 text-center text-[14px] text-[#6e6e73]">No teachers listed for this school.</p>`;
+      }
+
+      return `
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left text-[13px]">
+            <thead>
+              <tr class="border-b border-black/[0.08] text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e73]">
+                <th class="py-3.5 pr-4">Teacher</th>
+                <th class="py-3.5 px-4">Employee ID</th>
+                <th class="py-3.5 px-4">Qualification</th>
+                <th class="py-3.5 px-4">Specialization</th>
+                <th class="py-3.5 px-4">Experience</th>
+                <th class="py-3.5 px-4">Email</th>
+                <th class="py-3.5 pl-4">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-black/[0.05] tabular-nums">
+              ${school.teachers.map((t) => `
+                <tr class="hover:bg-[#fbfbfd] transition-colors">
+                  <td class="py-4 pr-4 font-semibold text-[#1d1d1f]">${t.preferred_name}</td>
+                  <td class="py-4 px-4 text-[#6e6e73]">${t.employee_id}</td>
+                  <td class="py-4 px-4 text-[#424245]">${t.qualification}</td>
+                  <td class="py-4 px-4 text-[#424245]">${t.specialization}</td>
+                  <td class="py-4 px-4 text-[#424245]">${t.experience_years} yrs</td>
+                  <td class="py-4 px-4 text-[#0066cc]">${t.email}</td>
+                  <td class="py-4 pl-4"><span class="pill-neutral">Active</span></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function bindSchoolDetailEvents() {
+      const backBtn = document.getElementById("back-to-org");
+      if (backBtn) {
+        backBtn.addEventListener("click", () => {
+          state.selectedSchoolId = null;
+          render();
+        });
+      }
+
+      document.querySelectorAll(".detail-tab").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.detailTab = btn.dataset.tab;
+          render();
+        });
+      });
+
+      document.querySelectorAll(".class-toggle").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cid = btn.dataset.classId;
+          state.expandedClassId = state.expandedClassId === cid ? null : cid;
+          render();
+        });
+      });
+    }
+
+    document.getElementById("topbar-home-btn").addEventListener("click", () => {
+      state.selectedSchoolId = null;
+      render();
+    });
+
+    // Boot
+    render();
+
+    /* ========================================================================
+       STARFIELD BACKGROUND — IIFE
+       DENSITY: 0.7 → star count multiplier  |  SPEED: 0.3 → drift speed
+       ======================================================================== */
+    (function () {
+      const DENSITY = 0.7;
+      const SPEED   = 0.3;
+      const canvas  = document.getElementById("starSkyCanvas");
+      if (!canvas) return;
+      const ctx     = canvas.getContext("2d");
+      const DPR     = Math.min(window.devicePixelRatio || 1, 2);
+
+      /* Layer definitions: [radius, opacity, color, vxRange, vyRange] */
+      const LAYERS = [
+        { depth: 1, r: 0.75, op: 0.40, color: "#94a3b8", vx: 0.08, vy: 0.04 },
+        { depth: 2, r: 1.35, op: 0.72, color: "#f8fafc",  vx: 0.14, vy: 0.07 },
+        { depth: 3, r: 2.10, op: 0.95, color: "#bae6fd",  vx: 0.22, vy: 0.11 }
+      ];
+
+      let W, H, stars = [];
+
+      function rand(min, max) { return min + Math.random() * (max - min); }
+
+      function createStars() {
+        stars = [];
+        const total = Math.floor(260 * DENSITY);
+        LAYERS.forEach((layer) => {
+          const count = Math.floor(total / LAYERS.length);
+          for (let i = 0; i < count; i++) {
+            stars.push({
+              x:  rand(0, W),
+              y:  rand(0, H),
+              r:  layer.r,
+              op: rand(layer.op * 0.75, layer.op),
+              color: layer.color,
+              vx: rand(-layer.vx, layer.vx),
+              vy: rand( layer.vy * 0.5, layer.vy)
+            });
+          }
+        });
+      }
+
+      function resize() {
+        W = canvas.width  = window.innerWidth  * DPR;
+        H = canvas.height = window.innerHeight * DPR;
+        canvas.style.width  = window.innerWidth  + "px";
+        canvas.style.height = window.innerHeight + "px";
+        ctx.scale(DPR, DPR);
+        createStars();
+      }
+
+      /* Background radial gradient — repainted each frame */
+      function paintBg() {
+        const cw = W / DPR, ch = H / DPR;
+        const grad = ctx.createRadialGradient(cw / 2, ch / 2, 0, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
+        grad.addColorStop(0, "#091126");
+        grad.addColorStop(1, "#02040a");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, cw, ch);
+      }
+
+      const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let last = performance.now();
+
+      function loop(now) {
+        const rawDt = (now - last) / 1000;
+        last = now;
+        const dt = motionQuery.matches ? 0 : Math.min(0.05, rawDt) * SPEED;
+        const cw = W / DPR, ch = H / DPR;
+
+        paintBg();
+
+        stars.forEach((s) => {
+          s.x += s.vx * dt * 60;
+          s.y += s.vy * dt * 60;
+          /* seamless wrap */
+          if (s.x < -s.r)  s.x = cw + s.r;
+          if (s.x > cw + s.r) s.x = -s.r;
+          if (s.y < -s.r)  s.y = ch + s.r;
+          if (s.y > ch + s.r) s.y = -s.r;
+
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = s.color;
+          ctx.globalAlpha = s.op;
+          ctx.fill();
+        });
+
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener("resize", resize);
+      resize();
+      requestAnimationFrame(loop);
+    })();
+
+    /* ========================================================================
+       ICON-RAIL SIDEBAR LOGIC
+       ======================================================================== */
+    (function () {
+      const rail       = document.getElementById("icon-rail");
+      const toggle     = document.getElementById("rail-toggle");
+      const railBtns   = rail.querySelectorAll(".rail-btn[data-section]");
+
+      /* open / close helpers */
+      function openRail() {
+        rail.classList.add("rail-open");
+        document.body.classList.add("rail-open-body");
+        toggle.setAttribute("aria-expanded", "true");
+        toggle.textContent = "×";
+      }
+      function closeRail() {
+        rail.classList.remove("rail-open");
+        document.body.classList.remove("rail-open-body");
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.textContent = "☰";
+      }
+
+      toggle.addEventListener("click", () => {
+        rail.classList.contains("rail-open") ? closeRail() : openRail();
+      });
+      /* nav button — scroll to section & set active */
+      railBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          /* set active */
+          railBtns.forEach((b) => b.classList.remove("rail-active"));
+          btn.classList.add("rail-active");
+
+          /* scroll to section if it exists in the DOM */
+          const targetId = btn.dataset.section;
+          const el = document.getElementById(targetId);
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else {
+            /* section not rendered yet (e.g. school detail view) — go to org dash first */
+            state.selectedSchoolId = null;
+            render();
+            requestAnimationFrame(() => {
+              const el2 = document.getElementById(targetId);
+              if (el2) el2.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+          }
+        });
+      });
+
+      /* scroll spy — highlight active nav button based on scroll position */
+      const sections = ["kpi-shelf", "analytics-grid", "fees-section", "attendance-section", "schools-shelf"];
+      function updateActiveOnScroll() {
+        const scrollY = window.scrollY + 120;
+        let current = sections[0];
+        sections.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el && el.offsetTop <= scrollY) current = id;
+        });
+        railBtns.forEach((btn) => {
+          btn.classList.toggle("rail-active", btn.dataset.section === current);
+        });
+      }
+      window.addEventListener("scroll", updateActiveOnScroll, { passive: true });
+    })();
+  </script>
+</body>
+</html>
